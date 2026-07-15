@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuis Interaktif · Reaksi Kimia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#120B29;
+  --bg-panel:#1B1240;
+  --bg-panel-light:#241A54;
+  --bg-panel-lighter:#2E2168;
+  --line:#3B2C7A;
+  --text-light:#F3F0FF;
+  --text-dim:#B0A6DE;
+  --text-dimmer:#7166A8;
+  --accent-lime:#C6FF3D;
+  --accent-pink:#FF5D8F;
+  --accent-cyan:#3DE0D8;
+  --accent-amber:#FFC85E;
+  --radius:16px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--bg-deep);
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(198,255,61,0.10), transparent 40%),
+    radial-gradient(circle at 95% 90%, rgba(255,93,143,0.10), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(61,224,216,0.05), transparent 60%);
+  color:var(--text-light);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+}
+h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+.mono{font-family:'JetBrains Mono',monospace;}
+::selection{background:var(--accent-lime); color:#120B29;}
+
+.wrap{max-width:760px; margin:0 auto; padding:36px 22px 70px;}
+
+/* top bar */
+.topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; flex-wrap:wrap; gap:14px;}
+.brand{display:flex; align-items:center; gap:10px;}
+.brand-mark{width:32px; height:32px;}
+.brand-text{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15.5px; line-height:1.1;}
+.brand-text span{display:block; font-family:'Inter',sans-serif; font-weight:500; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-lime); margin-top:2px;}
+
+.stepper{display:flex; gap:6px; align-items:center;}
+.step-dot{
+  width:9px; height:9px; border-radius:50%; background:var(--line); transition:.25s;
+}
+.step-dot.active{background:var(--accent-lime); width:22px; border-radius:5px;}
+.step-dot.done{background:var(--accent-cyan);}
+
+.screen{display:none;}
+.screen.active{display:block; animation:fadeUp .4s ease;}
+@keyframes fadeUp{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+@keyframes pop{0%{transform:scale(0.9);} 60%{transform:scale(1.04);} 100%{transform:scale(1);}}
+
+.card{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius);
+  padding:28px 28px; margin-bottom:18px;
+}
+.eyebrow{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent-amber); margin-bottom:10px;}
+h1.page-title{font-size:30px; font-weight:700; margin:0 0 10px; line-height:1.18;}
+.page-desc{color:var(--text-dim); font-size:14.5px; line-height:1.65; margin-bottom:8px;}
+
+/* register form */
+.field{margin-bottom:18px;}
+.field label{display:block; font-size:12.8px; color:var(--text-dim); margin-bottom:7px; font-weight:600;}
+.field input, .field select{
+  width:100%; background:var(--bg-panel-lighter); border:1px solid var(--line); color:var(--text-light);
+  padding:12px 14px; border-radius:10px; font-size:14px; font-family:'Inter',sans-serif;
+}
+.field input:focus, .field select:focus{outline:none; border-color:var(--accent-lime);}
+.field .error{color:var(--accent-pink); font-size:12px; margin-top:6px; display:none;}
+
+.btn{
+  border:none; border-radius:12px; padding:13px 24px; font-size:14px; font-weight:700;
+  cursor:pointer; font-family:'Inter',sans-serif; transition:transform .15s, opacity .15s; display:inline-flex; align-items:center; gap:8px;
+}
+.btn:hover{transform:translateY(-2px);}
+.btn-primary{background:var(--accent-lime); color:#120B29;}
+.btn-ghost{background:transparent; border:1px solid var(--line); color:var(--text-light);}
+.btn-block{width:100%; justify-content:center;}
+.btn:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+
+/* objectives */
+.tp-list{list-style:none; margin:0; padding:0; counter-reset:tp;}
+.tp-list li{counter-increment:tp; display:flex; gap:13px; padding:12px 0; border-bottom:1px solid var(--line);}
+.tp-list li:last-child{border-bottom:none;}
+.tp-list li::before{
+  content: counter(tp,decimal-leading-zero); font-family:'JetBrains Mono',monospace; color:var(--accent-lime);
+  font-size:12.5px; flex-shrink:0; padding-top:2px;
+}
+.tp-list span{color:var(--text-dim); font-size:13.6px; line-height:1.6;}
+.tp-list b{color:var(--text-light);}
+
+/* quiz screen */
+.quiz-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+.quiz-progress-label{font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--text-dim);}
+.score-chip{
+  background:var(--bg-panel-lighter); border:1px solid var(--line); border-radius:999px; padding:7px 15px;
+  font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--accent-lime); font-weight:700;
+}
+.progress-bar{height:6px; background:var(--bg-panel-lighter); border-radius:99px; overflow:hidden; margin-bottom:22px;}
+.progress-fill{height:100%; background:linear-gradient(90deg, var(--accent-cyan), var(--accent-lime)); width:0%; transition:width .3s;}
+
+.timer-wrap{display:flex; align-items:center; gap:10px; margin-bottom:20px;}
+.timer-bar{flex:1; height:8px; background:var(--bg-panel-lighter); border-radius:99px; overflow:hidden;}
+.timer-fill{height:100%; background:var(--accent-pink); width:100%; transition:width 1s linear;}
+.timer-num{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--accent-pink); font-weight:700; min-width:28px; text-align:right;}
+
+.q-category{display:inline-block; background:rgba(61,224,216,0.15); color:var(--accent-cyan); border:1px solid var(--accent-cyan); border-radius:999px; padding:4px 12px; font-size:11px; font-weight:700; margin-bottom:14px; text-transform:uppercase; letter-spacing:.06em;}
+.q-text{font-size:19px; font-weight:600; line-height:1.5; margin-bottom:22px; font-family:'Space Grotesk',sans-serif;}
+
+.opt-grid{display:grid; gap:11px;}
+.opt{
+  display:flex; align-items:center; gap:12px; text-align:left; background:var(--bg-panel-lighter);
+  border:1.5px solid var(--line); color:var(--text-light); padding:14px 16px; border-radius:12px;
+  cursor:pointer; font-size:14px; font-family:'Inter',sans-serif; transition:.15s;
+}
+.opt .opt-letter{
+  width:26px; height:26px; border-radius:8px; background:var(--bg-panel); display:flex; align-items:center; justify-content:center;
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700; flex-shrink:0; color:var(--text-dim);
+}
+.opt:hover:not([disabled]){border-color:var(--accent-cyan);}
+.opt.correct{background:rgba(198,255,61,0.15); border-color:var(--accent-lime); color:var(--accent-lime); animation:pop .3s ease;}
+.opt.correct .opt-letter{background:var(--accent-lime); color:#120B29;}
+.opt.wrong{background:rgba(255,93,143,0.14); border-color:var(--accent-pink); color:var(--accent-pink);}
+.opt.wrong .opt-letter{background:var(--accent-pink); color:#120B29;}
+.opt[disabled]{cursor:default;}
+
+.exp-box{
+  margin-top:16px; padding:14px 16px; background:var(--bg-panel-light); border:1px solid var(--line);
+  border-radius:10px; font-size:13px; color:var(--text-dim); line-height:1.6; display:none;
+}
+.next-row{display:flex; justify-content:flex-end; margin-top:18px;}
+
+/* result screen */
+.result-hero{text-align:center; padding:20px 10px 6px;}
+.result-badge{font-size:52px; margin-bottom:6px;}
+.result-score{font-family:'Space Grotesk',sans-serif; font-size:58px; font-weight:700; color:var(--accent-lime); animation:pop .5s ease;}
+.result-title{font-size:18px; font-weight:700; color:var(--accent-amber); margin:6px 0 4px;}
+.result-sub{color:var(--text-dim); font-size:13.5px; margin-bottom:20px;}
+.stat-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin:20px 0;}
+.stat-box{background:var(--bg-panel-lighter); border:1px solid var(--line); border-radius:12px; padding:16px 10px; text-align:center;}
+.stat-num{font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:var(--text-light);}
+.stat-label{font-size:11px; color:var(--text-dim); margin-top:4px; text-transform:uppercase; letter-spacing:.05em;}
+
+.identity-card{
+  display:flex; justify-content:space-between; align-items:center; background:var(--bg-panel-lighter);
+  border:1px dashed var(--line); border-radius:12px; padding:14px 18px; margin-bottom:18px; flex-wrap:wrap; gap:8px;
+}
+.identity-card div{font-size:13px; color:var(--text-dim);}
+.identity-card b{color:var(--text-light); display:block; font-size:14.5px;}
+
+.review-item{display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); align-items:flex-start;}
+.review-item:last-child{border-bottom:none;}
+.review-icon{width:22px; height:22px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-top:1px;}
+.review-icon.ok{background:var(--accent-lime); color:#120B29;}
+.review-icon.no{background:var(--accent-pink); color:#120B29;}
+.review-text{font-size:13.2px; color:var(--text-dim); line-height:1.55;}
+.review-text b{color:var(--text-light); display:block; margin-bottom:2px; font-size:13.6px;}
+
+.dev-card{display:flex; gap:20px; align-items:center; flex-wrap:wrap;}
+.dev-avatar{
+  width:74px; height:74px; border-radius:50%; flex-shrink:0;
+  background:linear-gradient(135deg, var(--accent-lime), var(--accent-cyan));
+  display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:700; color:#120B29;
+}
+.footer-note{margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--text-dimmer); font-size:12px; text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none">
+        <path d="M15 4h10v9l8 18a4 4 0 01-3.7 5.6H10.7A4 4 0 017 30.9L15 13V4z" stroke="#C6FF3D" stroke-width="2" fill="rgba(198,255,61,0.12)"/>
+        <path d="M11 25h18" stroke="#FF5D8F" stroke-width="2"/>
+        <circle cx="17" cy="30" r="1.6" fill="#3DE0D8"/>
+        <circle cx="22" cy="32" r="1.2" fill="#FFC85E"/>
+      </svg>
+      <div class="brand-text">Kuis Interaktif<span>Reaksi Kimia</span></div>
+    </div>
+    <div class="stepper" id="stepper">
+      <div class="step-dot active" data-s="0"></div>
+      <div class="step-dot" data-s="1"></div>
+      <div class="step-dot" data-s="2"></div>
+      <div class="step-dot" data-s="3"></div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 0: REGISTRASI ============ -->
+  <section class="screen active" id="screen-register">
+    <div class="eyebrow">Langkah 1 dari 4</div>
+    <h1 class="page-title">Registrasi Peserta</h1>
+    <p class="page-desc">Isi data dirimu terlebih dahulu sebelum memulai kuis reaksi kimia. Data ini hanya digunakan untuk menampilkan hasil kuismu.</p>
+
+    <div class="card">
+      <div class="field">
+        <label>Nama Lengkap</label>
+        <input type="text" id="reg-nama" placeholder="Tulis nama lengkapmu">
+        <div class="error" id="err-nama">Nama wajib diisi.</div>
+      </div>
+      <div class="field">
+        <label>Kelas</label>
+        <select id="reg-kelas">
+          <option value="">Pilih kelas</option>
+          <option value="X">Kelas X</option>
+          <option value="XI">Kelas XI</option>
+          <option value="XII">Kelas XII</option>
+        </select>
+        <div class="error" id="err-kelas">Kelas wajib dipilih.</div>
+      </div>
+      <div class="field">
+        <label>Asal Sekolah</label>
+        <input type="text" id="reg-sekolah" value="SMAN 17 Luwu Utara">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="submitRegister()">Lanjut ke Tujuan Pembelajaran →</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 1: TUJUAN PEMBELAJARAN ============ -->
+  <section class="screen" id="screen-objectives">
+    <div class="eyebrow">Langkah 2 dari 4</div>
+    <h1 class="page-title">Tujuan Pembelajaran</h1>
+    <p class="page-desc" id="obj-greeting">Sebelum memulai kuis, kenali dulu apa yang akan diukur pada kuis reaksi kimia ini.</p>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px; font-size:16px;">Capaian Pembelajaran</h3>
+      <p class="page-desc" style="margin-bottom:0;">Peserta didik mampu mengidentifikasi ciri-ciri dan jenis reaksi kimia, menuliskan serta menyetarakan persamaan reaksi berdasarkan hukum kekekalan massa, membedakan reaksi eksoterm dan endoterm, dan mengaitkan konsep reaksi kimia dengan fenomena kehidupan sehari-hari.</p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px; font-size:16px;">Rincian Tujuan Pembelajaran</h3>
+      <ul class="tp-list">
+        <li><span><b>Menjelaskan pengertian reaksi kimia</b> sebagai proses perubahan zat menjadi zat baru dengan sifat berbeda dari zat asalnya.</span></li>
+        <li><span><b>Mengidentifikasi ciri-ciri terjadinya reaksi kimia</b>: perubahan warna, pembentukan gas, pembentukan endapan, dan perubahan suhu.</span></li>
+        <li><span><b>Mengidentifikasi jenis-jenis reaksi kimia</b>: sintesis, dekomposisi, pertukaran tunggal, pertukaran ganda, dan pembakaran.</span></li>
+        <li><span><b>Menuliskan persamaan reaksi kimia sederhana</b> lengkap dengan lambang unsur dan rumus kimia.</span></li>
+        <li><span><b>Menyetarakan persamaan reaksi kimia</b> berdasarkan hukum kekekalan massa (Hukum Lavoisier).</span></li>
+        <li><span><b>Membedakan reaksi eksoterm dan endoterm</b> berdasarkan arah perpindahan kalor.</span></li>
+        <li><span><b>Menjelaskan hubungan deret kereaktifan logam</b> dengan reaksi logam terhadap asam.</span></li>
+        <li><span><b>Menjelaskan reaksi pengendapan (metatesis)</b> antara dua larutan elektrolit.</span></li>
+        <li><span><b>Mengaitkan konsep reaksi kimia dengan peristiwa sehari-hari</b>, seperti perkaratan, pembakaran, dan fotosintesis.</span></li>
+      </ul>
+    </div>
+
+    <button class="btn btn-primary btn-block" onclick="startQuiz()">Mulai Kuis Sekarang →</button>
+  </section>
+
+  <!-- ============ SCREEN 2: KUIS ============ -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-head">
+      <span class="quiz-progress-label" id="quiz-progress-label">Soal 1 dari 10</span>
+      <span class="score-chip" id="score-chip">Skor: 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <div class="timer-wrap">
+      <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+      <span class="timer-num" id="timer-num">20</span>
+    </div>
+
+    <div class="card">
+      <span class="q-category" id="q-category">Konsep Dasar</span>
+      <div class="q-text" id="q-text">Pertanyaan akan muncul di sini.</div>
+      <div class="opt-grid" id="opt-grid"></div>
+      <div class="exp-box" id="exp-box"></div>
+      <div class="next-row">
+        <button class="btn btn-primary" id="next-btn" style="display:none;" onclick="nextQuestion()">Lanjut →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: HASIL ============ -->
+  <section class="screen" id="screen-result">
+    <div class="card result-hero">
+      <div class="result-badge" id="result-badge">🏆</div>
+      <div class="result-score" id="result-score">0</div>
+      <div class="result-title" id="result-title">Ahli Reaksi Kimia</div>
+      <div class="result-sub" id="result-sub">dari 10 soal terjawab benar</div>
+    </div>
+
+    <div class="identity-card">
+      <div><b id="res-nama">-</b>Nama Peserta</div>
+      <div><b id="res-kelas">-</b>Kelas</div>
+      <div><b id="res-sekolah">-</b>Asal Sekolah</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-num" id="stat-benar">0</div><div class="stat-label">Benar</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-salah">0</div><div class="stat-label">Salah</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-persen">0%</div><div class="stat-label">Akurasi</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px; font-size:16px;">Ulasan Jawaban</h3>
+      <div id="review-list"></div>
+    </div>
+
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="restartQuiz()">Ulangi Kuis</button>
+      <button class="btn btn-ghost" onclick="goToScreen(1)">Baca Ulang Tujuan Pembelajaran</button>
+    </div>
+
+    <div class="card dev-card" style="margin-top:28px;">
+      <div class="dev-avatar">VA</div>
+      <div>
+        <h3 style="margin-bottom:3px; font-size:16px;">Virna Anggraeni</h3>
+        <p style="margin:0 0 3px; color:var(--text-dim); font-size:13px;">Pengembang Media Pembelajaran</p>
+        <p style="margin:0; color:var(--accent-lime); font-weight:700; font-size:13.5px;">SMAN 17 Luwu Utara</p>
+      </div>
+    </div>
+    <div class="footer-note">Kuis Interaktif Reaksi Kimia · Dikembangkan oleh Virna Anggraeni — SMAN 17 Luwu Utara</div>
+  </section>
+
+</div>
+
+<script>
+/* ---------- STATE ---------- */
+let student = {nama:'', kelas:'', sekolah:''};
+let curScreen = 0;
+let curQ = 0;
+let score = 0;
+let timer = null;
+let timeLeft = 20;
+const TIME_LIMIT = 20;
+let userAnswers = []; // {qIndex, chosen, correct}
+
+/* ---------- NAV ---------- */
+function goToScreen(i){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('#screen-register,#screen-objectives,#screen-quiz,#screen-result')[i].classList.add('active');
+  document.querySelectorAll('.step-dot').forEach((d,idx)=>{
+    d.classList.toggle('active', idx===i);
+    d.classList.toggle('done', idx<i);
+  });
+  curScreen = i;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- REGISTER ---------- */
+function submitRegister(){
+  const nama = document.getElementById('reg-nama').value.trim();
+  const kelas = document.getElementById('reg-kelas').value;
+  const sekolah = document.getElementById('reg-sekolah').value.trim();
+  let ok = true;
+  document.getElementById('err-nama').style.display='none';
+  document.getElementById('err-kelas').style.display='none';
+  if(!nama){ document.getElementById('err-nama').style.display='block'; ok=false; }
+  if(!kelas){ document.getElementById('err-kelas').style.display='block'; ok=false; }
+  if(!ok) return;
+  student = {nama, kelas, sekolah: sekolah || 'SMAN 17 Luwu Utara'};
+  document.getElementById('obj-greeting').textContent = `Halo, ${nama}! Sebelum memulai kuis, kenali dulu apa yang akan diukur pada kuis reaksi kimia ini.`;
+  goToScreen(1);
+}
+
+/* ---------- QUIZ DATA ---------- */
+const quizData = [
+  {cat:'Konsep Dasar', q:'Reaksi kimia adalah proses perubahan zat menjadi zat baru yang memiliki...', opts:['Bentuk wadah yang sama','Sifat yang berbeda dari zat asalnya','Massa yang selalu bertambah','Warna yang selalu sama'], correct:1, exp:'Reaksi kimia menghasilkan zat baru (produk) dengan sifat yang berbeda dari zat asalnya (reaktan).'},
+  {cat:'Ciri Reaksi', q:'Manakah yang BUKAN merupakan ciri terjadinya reaksi kimia?', opts:['Pembentukan gas','Perubahan suhu','Perubahan bentuk wadah','Pembentukan endapan'], correct:2, exp:'Ciri reaksi kimia meliputi perubahan warna, gas, endapan, dan suhu — bukan perubahan bentuk wadah.'},
+  {cat:'Jenis Reaksi', q:'Reaksi 2H₂ + O₂ → 2H₂O termasuk jenis reaksi...', opts:['Dekomposisi','Sintesis (kombinasi)','Substitusi','Metatesis'], correct:1, exp:'Dua zat (H₂ dan O₂) bergabung membentuk satu zat baru (H₂O), sehingga disebut reaksi sintesis.'},
+  {cat:'Jenis Reaksi', q:'Reaksi Zn + 2HCl → ZnCl₂ + H₂ termasuk jenis reaksi...', opts:['Sintesis','Dekomposisi','Pertukaran tunggal (substitusi)','Pertukaran ganda'], correct:2, exp:'Zn menggantikan posisi H dalam HCl, sehingga termasuk reaksi pertukaran tunggal.'},
+  {cat:'Jenis Reaksi', q:'Reaksi AgNO₃ + NaCl → AgCl↓ + NaNO₃ yang menghasilkan endapan disebut reaksi...', opts:['Sintesis','Pembakaran','Pertukaran ganda (metatesis)','Dekomposisi'], correct:2, exp:'Dua senyawa bertukar pasangan ion dan menghasilkan endapan — ini ciri reaksi pertukaran ganda.'},
+  {cat:'Penyetaraan', q:'Agar persamaan __Fe + __O₂ → __Fe₂O₃ setara, koefisien yang tepat berturut-turut adalah...', opts:['1, 1, 1','2, 3, 2','4, 3, 2','2, 2, 1'], correct:2, exp:'4Fe + 3O₂ → 2Fe₂O₃ menghasilkan 4 atom Fe dan 6 atom O di kedua ruas — sudah setara.'},
+  {cat:'Hukum Dasar', q:'Dasar utama dalam menyetarakan persamaan reaksi adalah hukum...', opts:['Hukum Kekekalan Massa (Lavoisier)','Hukum Boyle','Hukum Newton','Hukum Archimedes'], correct:0, exp:'Hukum Kekekalan Massa menyatakan massa zat sebelum dan sesudah reaksi adalah tetap, sehingga jumlah atom di kedua ruas harus sama.'},
+  {cat:'Termokimia', q:'Reaksi yang melepaskan kalor ke lingkungan sehingga suhu lingkungan naik disebut reaksi...', opts:['Endoterm','Eksoterm','Isoterm','Adiabatik'], correct:1, exp:'Reaksi eksoterm melepas kalor ke lingkungan, ditandai kenaikan suhu di sekitar reaksi berlangsung.'},
+  {cat:'Termokimia', q:'Reaksi antara Ba(OH)₂·8H₂O dengan NH₄Cl yang membuat wadah terasa sangat dingin merupakan contoh reaksi...', opts:['Eksoterm','Endoterm','Netral','Katalitik'], correct:1, exp:'Reaksi ini menyerap kalor dari lingkungan (endoterm), sehingga suhu di sekitarnya turun drastis.'},
+  {cat:'Kereaktifan Logam', q:'Mengapa tembaga (Cu) tidak bereaksi dengan larutan asam klorida encer?', opts:['Cu terlalu berat','Cu berada di bawah H dalam deret kereaktifan logam','HCl terlalu encer','Cu bersifat basa'], correct:1, exp:'Logam yang berada di bawah hidrogen dalam deret kereaktifan, seperti Cu, tidak dapat menggantikan H dalam asam.'}
+];
+
+/* ---------- START QUIZ ---------- */
+function startQuiz(){
+  curQ = 0; score = 0; userAnswers = [];
+  goToScreen(2);
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const item = quizData[curQ];
+  document.getElementById('quiz-progress-label').textContent = `Soal ${curQ+1} dari ${quizData.length}`;
+  document.getElementById('score-chip').textContent = `Skor: ${score}`;
+  document.getElementById('progress-fill').style.width = (curQ/quizData.length*100)+'%';
+  document.getElementById('q-category').textContent = item.cat;
+  document.getElementById('q-text').textContent = item.q;
+  document.getElementById('exp-box').style.display='none';
+  document.getElementById('next-btn').style.display='none';
+
+  const grid = document.getElementById('opt-grid');
+  grid.innerHTML='';
+  const letters = ['A','B','C','D'];
+  item.opts.forEach((opt, oi)=>{
+    const btn = document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML = `<span class="opt-letter">${letters[oi]}</span><span>${opt}</span>`;
+    btn.onclick = ()=> selectAnswer(oi);
+    grid.appendChild(btn);
+  });
+
+  timeLeft = TIME_LIMIT;
+  document.getElementById('timer-num').textContent = timeLeft;
+  document.getElementById('timer-fill').style.width='100%';
+  document.getElementById('timer-fill').style.background='var(--accent-pink)';
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timer-num').textContent = timeLeft;
+    document.getElementById('timer-fill').style.width = (timeLeft/TIME_LIMIT*100)+'%';
+    if(timeLeft<=5) document.getElementById('timer-fill').style.background='var(--accent-amber)';
+    if(timeLeft<=0){
+      clearInterval(timer);
+      selectAnswer(-1);
+    }
+  },1000);
+}
+
+function selectAnswer(oi){
+  clearInterval(timer);
+  const item = quizData[curQ];
+  const opts = document.querySelectorAll('#opt-grid .opt');
+  opts.forEach((b,i)=>{
+    b.setAttribute('disabled','');
+    if(i===item.correct) b.classList.add('correct');
+    else if(i===oi) b.classList.add('wrong');
+  });
+  const isCorrect = oi===item.correct;
+  if(isCorrect) score++;
+  userAnswers.push({q:item.q, chosen: oi>=0 ? item.opts[oi] : '(waktu habis)', correctText:item.opts[item.correct], isCorrect});
+  document.getElementById('score-chip').textContent = `Skor: ${score}`;
+  const expBox = document.getElementById('exp-box');
+  expBox.style.display='block';
+  expBox.textContent = 'Pembahasan: ' + item.exp;
+  document.getElementById('next-btn').style.display='inline-flex';
+  document.getElementById('next-btn').textContent = curQ < quizData.length-1 ? 'Lanjut →' : 'Lihat Hasil →';
+}
+
+function nextQuestion(){
+  curQ++;
+  if(curQ >= quizData.length){
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+/* ---------- RESULT ---------- */
+function showResult(){
+  document.getElementById('progress-fill').style.width='100%';
+  const total = quizData.length;
+  const persen = Math.round(score/total*100);
+  document.getElementById('res-nama').textContent = student.nama;
+  document.getElementById('res-kelas').textContent = student.kelas;
+  document.getElementById('res-sekolah').textContent = student.sekolah;
+  document.getElementById('result-score').textContent = score;
+  document.getElementById('result-sub').textContent = `dari ${total} soal terjawab benar (${persen}%)`;
+  document.getElementById('stat-benar').textContent = score;
+  document.getElementById('stat-salah').textContent = total-score;
+  document.getElementById('stat-persen').textContent = persen+'%';
+
+  let badge='🌱', title='Perlu Berlatih Lagi';
+  if(persen>=90){badge='🏆'; title='Ahli Reaksi Kimia';}
+  else if(persen>=70){badge='⚗️'; title='Kimiawan Andal';}
+  else if(persen>=50){badge='🔬'; title='Pembelajar Tekun';}
+  document.getElementById('result-badge').textContent = badge;
+  document.getElementById('result-title').textContent = title;
+
+  const list = document.getElementById('review-list');
+  list.innerHTML='';
+  userAnswers.forEach((a,i)=>{
+    const row = document.createElement('div');
+    row.className='review-item';
+    row.innerHTML = `<div class="review-icon ${a.isCorrect?'ok':'no'}">${a.isCorrect?'✓':'✕'}</div>
+      <div class="review-text"><b>${i+1}. ${a.q}</b>
+      Jawabanmu: ${a.chosen}${a.isCorrect?'':' · Jawaban benar: '+a.correctText}</div>`;
+    list.appendChild(row);
+  });
+
+  goToScreen(3);
+}
+
+function restartQuiz(){
+  startQuiz();
+}
+</script>
+</body>
+</html>
